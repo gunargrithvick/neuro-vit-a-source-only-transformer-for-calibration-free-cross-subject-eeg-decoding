@@ -1,0 +1,17 @@
+__pycache__/
+.legacy-archive-*/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.test-tmp/
+.venv/
+data/
+/results/
+_kaggle_upload/
+*.egg-info/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.ipynb_checkpoints/

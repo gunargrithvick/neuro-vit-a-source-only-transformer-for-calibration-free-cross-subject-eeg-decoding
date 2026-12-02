@@ -1,0 +1,19 @@
+{
+  "captured_utc": "2026-10-28T09:04:44.590065+00:00",
+  "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "packages": {
+    "torch": "2.14.1",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "PyYAML": "6.0.3",
+    "matplotlib": "3.11.2",
+    "pytest": "9.1.1"
+  },
+  "cuda": null,
+  "cuda_available": false,
+  "torch_runtime_version": "2.14.1+cpu",
+  "gpu_names": [],
+  "scope": "Observed environment specification. Package versions are exact observations; this is not a complete dependency lock or a guarantee of bitwise equality across CPU/GPU/software environments."
+}

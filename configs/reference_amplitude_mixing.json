@@ -1,0 +1,885 @@
+{
+  "title": "Neuro-ViT: Calibration-Free Deep Learning for Cross-Subject EEG Decoding",
+  "question": "How does performing source-only Fourier amplitude mixing in CAR versus Cz-referenced EEG change Neuro-ViT’s worst-class recall for unseen participants when both augmented conditions use the same final CAR representation?",
+  "split_seed": 2042,
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "epochs": 30,
+  "batch_size": 64,
+  "conditions": [
+    "real_car",
+    "car_mix",
+    "cz_mix"
+  ],
+  "matched_conditions": [
+    "car_matched",
+    "cz_matched"
+  ],
+  "strength_grid": [
+    0.01,
+    0.025,
+    0.05,
+    0.1,
+    0.25,
+    0.5,
+    1
+  ],
+  "band_hz": [
+    8,
+    30
+  ],
+  "distortion_cap": 0.2,
+  "tolerance": 1e-12,
+  "augmentation_probability": 0.5,
+  "bootstrap_replicates": 2000,
+  "bootstrap_seed": 1042,
+  "amp_initial_scale": 128,
+  "mixed_precision_on_cuda": true,
+  "decision_threshold": 0.5,
+  "checkpoint_metric": "participant_macro_balanced_accuracy",
+  "checkpoint_tie_break": "earliest_epoch",
+  "model": {
+    "patch_size": 16,
+    "embedding_dim": 64,
+    "temporal_depth": 2,
+    "attention_heads": 4,
+    "mlp_ratio": 2.0,
+    "dropout": 0.1,
+    "stem_kernel_size": 63,
+    "stem_filters": 8,
+    "spatial_filters_per_band": 2,
+    "power_floor": 1e-6,
+    "independent_encoder_layers": true,
+    "max_channels": 128,
+    "max_temporal_patches": 64,
+    "num_classes": 2
+  },
+  "optimizer": {
+    "name": "AdamW",
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "epsilon": 1e-8,
+    "gradient_clip_norm": 1.0
+  },
+  "datasets": {
+    "lee2019_mi": {
+      "role": "primary",
+      "subjects": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54
+      ],
+      "trials": 10728,
+      "excluded": 72,
+      "channels": 62,
+      "rate": 1000,
+      "release": [
+        "nm000338",
+        "v1.0.5",
+        "6a5b6df6c28f241f74a84013f2e28a004f0c3567da4f69e41a6b9800febc2637"
+      ],
+      "strength": [
+        0.025,
+        0.025,
+        0.025
+      ]
+    },
+    "bnci2014_001": {
+      "role": "supporting",
+      "subjects": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "trials": 2346,
+      "excluded": 246,
+      "channels": 22,
+      "rate": 250,
+      "strength": [
+        0.05,
+        0.05,
+        0.05,
+        0.05,
+        0.05,
+        0.05,
+        0.05,
+        0.025,
+        0.05
+      ]
+    },
+    "weibo2014": {
+      "role": "supporting",
+      "subjects": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "trials": 1580,
+      "excluded": 0,
+      "channels": 60,
+      "rate": 200,
+      "release": [
+        "nm000146",
+        "v1.0.3",
+        "5b85c900540a617419a1a2295640409941ba6435ec0c64874ad6dd2f08c8669b"
+      ],
+      "strength": [
+        0.01,
+        0.01,
+        0.01,
+        0.01,
+        0.01,
+        0.01,
+        0.01,
+        0.01,
+        0.01,
+        0.01
+      ]
+    },
+    "dreyer2023c": {
+      "role": "additional",
+      "subjects": [
+        82,
+        83,
+        84,
+        85,
+        86,
+        87
+      ],
+      "trials": 1440,
+      "excluded": 0,
+      "channels": 27,
+      "rate": 512,
+      "release": [
+        "nm000250",
+        "v1.0.5",
+        "061a8e215093e1bb0db8f80f95b112c60266acfa640284d05f92c0c6a5ddc544"
+      ],
+      "strength": [
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.05,
+        0.1
+      ]
+    },
+    "zhou2016": {
+      "role": "supplementary",
+      "subjects": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "trials": 1185,
+      "excluded": 14,
+      "channels": 14,
+      "rate": 250,
+      "release": [
+        "nm000115",
+        "v1.0.0",
+        "1de1387c678388948b40dcf2ea716aced09432ee49a6949174b4e5dbdf187294"
+      ],
+      "strength": [
+        0.1,
+        0.1,
+        0.1,
+        0.1
+      ]
+    }
+  },
+  "openbmi_folds": [
+    {
+      "test": [
+        13,
+        14,
+        15,
+        17,
+        18,
+        23,
+        26,
+        28,
+        30,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        43,
+        44,
+        45
+      ],
+      "validation": [
+        1,
+        8,
+        12,
+        22,
+        40,
+        42,
+        46,
+        51
+      ],
+      "counts": [
+        5555,
+        1594,
+        3579
+      ],
+      "panel_sha256": "f944d27644e7927bf996123a8e35d60c76a91e97a664f5b1da8e0103ffade7d3"
+    },
+    {
+      "test": [
+        1,
+        2,
+        3,
+        8,
+        9,
+        16,
+        20,
+        27,
+        29,
+        38,
+        39,
+        41,
+        47,
+        48,
+        50,
+        52,
+        53,
+        54
+      ],
+      "validation": [
+        10,
+        12,
+        22,
+        23,
+        31,
+        32,
+        33,
+        42
+      ],
+      "counts": [
+        5567,
+        1600,
+        3561
+      ],
+      "panel_sha256": "69e52c4e22e44a68898723dde7877da51c2a664ae61d16511e2e77f1a54253dc"
+    },
+    {
+      "test": [
+        4,
+        5,
+        6,
+        7,
+        10,
+        11,
+        12,
+        19,
+        21,
+        22,
+        24,
+        25,
+        31,
+        40,
+        42,
+        46,
+        49,
+        51
+      ],
+      "validation": [
+        9,
+        30,
+        34,
+        35,
+        37,
+        39,
+        47,
+        54
+      ],
+      "counts": [
+        5571,
+        1569,
+        3588
+      ],
+      "panel_sha256": "cc2872976007470f31691657bcba0e797ac3ac1e933ac9ef74e0dd6b8d35fd63"
+    }
+  ],
+  "openbmi_excluded": [
+    [
+      1,
+      2,
+      31,
+      501895,
+      "right"
+    ],
+    [
+      1,
+      2,
+      83,
+      1260414,
+      "right"
+    ],
+    [
+      3,
+      2,
+      8,
+      234096,
+      "left"
+    ],
+    [
+      3,
+      2,
+      94,
+      1239129,
+      "left"
+    ],
+    [
+      5,
+      1,
+      14,
+      349696,
+      "left"
+    ],
+    [
+      5,
+      2,
+      22,
+      420856,
+      "right"
+    ],
+    [
+      5,
+      2,
+      25,
+      454941,
+      "left"
+    ],
+    [
+      5,
+      2,
+      57,
+      881982,
+      "right"
+    ],
+    [
+      5,
+      2,
+      77,
+      1102845,
+      "left"
+    ],
+    [
+      5,
+      2,
+      84,
+      1181327,
+      "left"
+    ],
+    [
+      5,
+      2,
+      97,
+      1325024,
+      "left"
+    ],
+    [
+      5,
+      2,
+      98,
+      1335607,
+      "right"
+    ],
+    [
+      9,
+      1,
+      44,
+      681873,
+      "right"
+    ],
+    [
+      9,
+      1,
+      56,
+      1065833,
+      "right"
+    ],
+    [
+      9,
+      1,
+      59,
+      1098616,
+      "left"
+    ],
+    [
+      9,
+      1,
+      60,
+      1109949,
+      "right"
+    ],
+    [
+      9,
+      1,
+      61,
+      1120732,
+      "right"
+    ],
+    [
+      9,
+      1,
+      62,
+      1131782,
+      "left"
+    ],
+    [
+      9,
+      1,
+      69,
+      1209247,
+      "right"
+    ],
+    [
+      9,
+      1,
+      78,
+      1308612,
+      "right"
+    ],
+    [
+      9,
+      1,
+      81,
+      1341961,
+      "left"
+    ],
+    [
+      9,
+      1,
+      87,
+      1409294,
+      "right"
+    ],
+    [
+      9,
+      1,
+      88,
+      1420260,
+      "right"
+    ],
+    [
+      9,
+      1,
+      89,
+      1431410,
+      "right"
+    ],
+    [
+      9,
+      1,
+      92,
+      1463726,
+      "left"
+    ],
+    [
+      17,
+      1,
+      80,
+      1115201,
+      "right"
+    ],
+    [
+      17,
+      2,
+      65,
+      1130594,
+      "left"
+    ],
+    [
+      17,
+      2,
+      97,
+      1483071,
+      "left"
+    ],
+    [
+      27,
+      1,
+      30,
+      490472,
+      "left"
+    ],
+    [
+      27,
+      1,
+      31,
+      501722,
+      "left"
+    ],
+    [
+      27,
+      1,
+      32,
+      512672,
+      "left"
+    ],
+    [
+      27,
+      1,
+      33,
+      524105,
+      "left"
+    ],
+    [
+      34,
+      1,
+      16,
+      331611,
+      "right"
+    ],
+    [
+      34,
+      1,
+      19,
+      364126,
+      "right"
+    ],
+    [
+      34,
+      1,
+      20,
+      374793,
+      "right"
+    ],
+    [
+      34,
+      1,
+      22,
+      396626,
+      "left"
+    ],
+    [
+      34,
+      1,
+      23,
+      407675,
+      "left"
+    ],
+    [
+      34,
+      1,
+      27,
+      452624,
+      "right"
+    ],
+    [
+      34,
+      1,
+      31,
+      497306,
+      "left"
+    ],
+    [
+      34,
+      1,
+      35,
+      541239,
+      "left"
+    ],
+    [
+      34,
+      1,
+      40,
+      596320,
+      "right"
+    ],
+    [
+      34,
+      1,
+      59,
+      1072227,
+      "left"
+    ],
+    [
+      34,
+      1,
+      96,
+      1482184,
+      "left"
+    ],
+    [
+      34,
+      2,
+      12,
+      312101,
+      "left"
+    ],
+    [
+      34,
+      2,
+      36,
+      578478,
+      "left"
+    ],
+    [
+      34,
+      2,
+      86,
+      1154981,
+      "left"
+    ],
+    [
+      34,
+      2,
+      97,
+      1276461,
+      "left"
+    ],
+    [
+      35,
+      2,
+      12,
+      307284,
+      "left"
+    ],
+    [
+      37,
+      1,
+      22,
+      485068,
+      "right"
+    ],
+    [
+      37,
+      1,
+      42,
+      706213,
+      "right"
+    ],
+    [
+      40,
+      1,
+      96,
+      1328964,
+      "right"
+    ],
+    [
+      50,
+      1,
+      0,
+      149272,
+      "left"
+    ],
+    [
+      50,
+      1,
+      1,
+      160806,
+      "right"
+    ],
+    [
+      50,
+      1,
+      2,
+      171488,
+      "left"
+    ],
+    [
+      50,
+      1,
+      12,
+      283487,
+      "left"
+    ],
+    [
+      50,
+      1,
+      13,
+      294553,
+      "left"
+    ],
+    [
+      50,
+      1,
+      14,
+      305870,
+      "right"
+    ],
+    [
+      50,
+      1,
+      15,
+      316553,
+      "left"
+    ],
+    [
+      50,
+      1,
+      16,
+      327519,
+      "left"
+    ],
+    [
+      50,
+      1,
+      17,
+      338935,
+      "left"
+    ],
+    [
+      50,
+      1,
+      43,
+      627429,
+      "left"
+    ],
+    [
+      50,
+      1,
+      44,
+      638195,
+      "right"
+    ],
+    [
+      50,
+      1,
+      45,
+      649245,
+      "left"
+    ],
+    [
+      50,
+      1,
+      46,
+      660210,
+      "left"
+    ],
+    [
+      50,
+      1,
+      49,
+      768692,
+      "left"
+    ],
+    [
+      50,
+      1,
+      50,
+      779559,
+      "left"
+    ],
+    [
+      50,
+      1,
+      51,
+      790792,
+      "left"
+    ],
+    [
+      50,
+      1,
+      52,
+      802025,
+      "left"
+    ],
+    [
+      50,
+      1,
+      75,
+      1056052,
+      "right"
+    ],
+    [
+      51,
+      1,
+      43,
+      642807,
+      "left"
+    ],
+    [
+      51,
+      1,
+      49,
+      798087,
+      "left"
+    ],
+    [
+      51,
+      1,
+      50,
+      808871,
+      "left"
+    ]
+  ]
+}

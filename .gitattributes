@@ -1,0 +1,2 @@
+# Preserve original bytes for the frozen inputs, embedded notebook source, and reporting checksums.
+* -text

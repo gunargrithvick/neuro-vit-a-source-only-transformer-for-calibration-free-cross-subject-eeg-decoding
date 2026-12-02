@@ -1,0 +1,22 @@
+{
+  "captured_utc": "2026-10-28T09:10:35.016016+00:00",
+  "python": "3.12.13 (main, Mar  4 2026, 09:23:07) [GCC 11.4.0]",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.35",
+  "packages": {
+    "torch": "2.10.0+cu128",
+    "numpy": "2.0.2",
+    "scipy": "1.16.3",
+    "scikit-learn": "1.6.1",
+    "PyYAML": "6.0.3",
+    "matplotlib": "3.10.0",
+    "pytest": "8.4.2"
+  },
+  "cuda": "12.8",
+  "cuda_available": true,
+  "torch_runtime_version": "2.10.0+cu128",
+  "gpu_names": [
+    "Tesla T4",
+    "Tesla T4"
+  ],
+  "scope": "Observed environment specification. Package versions are exact observations; this is not a complete dependency lock or a guarantee of bitwise equality across CPU/GPU/software environments."
+}
