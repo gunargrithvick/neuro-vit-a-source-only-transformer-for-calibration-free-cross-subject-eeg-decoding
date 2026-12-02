@@ -14,13 +14,13 @@ The plan contains 96 paired fold/seed jobs and 342 fits. Train and report each d
 
 ## Completed study
 
-The [cohort scores](docs/results/cohort_metrics.csv), [participant-by-seed scores](docs/results/participant_seed_metrics.csv), [cross-dataset comparison](docs/results/cross_dataset_wcr_contrasts.png), and [reporting manifest](docs/results/reporting_manifest.json) are available here. OpenBMI worst-class recall was 53.29% with original EEG, 52.84% with CAR mixing, and 53.78% with Cz mixing. The paired Cz-minus-CAR difference was +0.95 percentage points on OpenBMI and −1.82 points on IV-2a.
+The [cohort scores](docs/results/cohort_metrics.csv), [participant-by-seed scores](docs/results/participant_seed_metrics.csv), and [figures](docs/results/) can be inspected after cloning, without data downloads or training. The [study summary](docs/results/paper_results.json) includes the paired uncertainty and sensitivity analyses. OpenBMI worst-class recall was 53.29% with original EEG, 52.84% with CAR mixing, and 53.78% with Cz mixing. The paired Cz-minus-CAR difference was +0.95 percentage points on OpenBMI and −1.82 points on IV-2a.
 
-The repository includes the experiment code, notebook, frozen configuration, and derived reports. Original and prepared EEG, individual trial predictions, trained checkpoints, and complete run backups are stored separately. Notebook Cells 10–11 require the verified complete backup to regenerate the figures and metrics.
+The [reporting manifest](docs/results/reporting_manifest.json) lists the 28 artifacts exported by the reporting notebook and their checksums. The study summary is a separate export from the same completed run. Original and prepared EEG, individual trial predictions, trained checkpoints, and full run backups are stored separately. Notebook Cells 10–11 replay the original 96-job run from its verified artifacts, which are not part of this repository. To score a new run, use the local `report` command or Cell 9.
 
-## Local execution
+## Reproduce a new run
 
-Create the environment in PowerShell from the project directory:
+Clone this repository and run these commands in PowerShell from its root. The tests use synthetic and small generated inputs and do not require the study recordings.
 
 ```powershell
 py -3.12 -m venv .venv
@@ -28,23 +28,41 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -B -m pytest
 ```
 
-After putting the five pinned prepared datasets under `data/processed/reference_amplitude_mixing/`, run:
+### Prepare input data
+
+If you already have the pinned prepared data, place the five dataset folders under `data/processed/reference_amplitude_mixing/`. Each folder contains `manifest.json`, `events.json`, and `epochs.npy`. Otherwise, download the recordings from their providers and build the prepared data with these commands. OpenBMI alone requires about 60.4 GiB of downloads. Allow extra disk space for the other recordings, processed arrays, and backups. Obtain and use recordings under the providers' terms.
 
 ```powershell
 $env:PYTHONPATH = 'src'
-.\.venv\Scripts\python.exe -B scripts/run_reference_study.py preflight
-.\.venv\Scripts\python.exe -B scripts/run_reference_study.py report
+.\.venv\Scripts\python.exe -m pip install "numpy==2.5.4" "scipy==1.18.1"
+.\.venv\Scripts\python.exe -B scripts/fetch_reference_recordings.py --dataset lee2019_mi --dataset bnci2014_001
+.\.venv\Scripts\python.exe -B scripts/fetch_reference_recordings.py
+.\.venv\Scripts\python.exe -B scripts/prepare_reference_data.py
 ```
 
-Preflight verifies the five input archives, all 32 source selection panels, the previously observed shared-gate fallback, the IV-2a matched-distortion operation and bounded source-only smoke fits. A synthetic target-mutation check tests whether changing held-out data changes source fitting or bypasses the prediction seal. An actual study job requires `run-next --execute-frozen` and a successful preflight in the same environment. Results are namespaced by configuration, code, inputs and environment.
+The [input inventories](docs/input_manifests/) supply exact recording URLs and the Dreyer reference audit. The second fetch command downloads the pinned Weibo2014, Dreyer2023C, and Zhou2016 releases. The preparation stack above matches the recorded [Windows preprocessing environment](configs/environments/local_cpu.json). The runner checks all prepared inputs against [the frozen data pins](configs/reference_data_pins.json). If a checksum differs, check the release and software environment before proceeding.
 
-The raw-to-prepared path uses `scripts/fetch_reference_recordings.py` for the pinned Weibo, Dreyer and Zhou releases. The OpenBMI and IV-2a preparation paths use the verified existing raw recording inventories. Run `scripts/prepare_reference_data.py` from the same environment to reproduce the guarded 4–38 Hz, 128 Hz inputs. The data pins in `configs/reference_data_pins.json` bind the release used by this experiment.
+### Train and report
 
-The [recording inventories](docs/input_manifests/) list the source URLs, expected checksums, and relative paths. Obtain recordings under the providers' terms. Copy the OpenBMI inventory to `data/raw/verified_downloads.json`, the IV-2a inventory to `data/raw/compact_mi/raw_manifest.json`, and the reference manifest to `../Reference Papers/reference_manifest.json` before raw-data preparation. The reference manifest includes bibliographic links and the audited channel order used for Dreyer.
+The original experiment used Tesla T4 GPUs. See the [recorded training environment](configs/environments/kaggle_t4.json) for the CUDA-enabled PyTorch build and dependency versions. Use the same device choice for preflight, each training job, and reporting. A CPU is sufficient for tests and preparation. Hardware or software differences can change the exact scores.
+
+```powershell
+$env:PYTHONPATH = 'src'
+.\.venv\Scripts\python.exe -B scripts/run_reference_study.py preflight --device cuda:0
+# Repeat until the runner prints "All paired jobs complete".
+.\.venv\Scripts\python.exe -B scripts/run_reference_study.py run-next --execute-frozen --device cuda:0
+.\.venv\Scripts\python.exe -B scripts/run_reference_study.py report --device cuda:0
+```
+
+Preflight verifies five prepared inputs, 32 source-only selection panels, the shared fallback rule, matched distortion, and short smoke fits. A study run completes 96 jobs and 342 fits. Find the report files in the run directory printed by the command under `results/reference_amplitude_mixing/`. The runner names the directory using the configuration, code, inputs, and environment.
+
+### Decision threshold
+
+The experiment fixes the right-hand softmax cutoff at 0.5 for all folds, seeds, and conditions. A probability **strictly above** 0.5 predicts right. An exact tie predicts left. With two classes this picks the class with the larger score, apart from the defined tie rule. This conventional cutoff was kept fixed for a fair calibration-free comparison. Source validation chose which checkpoint to use. The study did not optimize a threshold for worst-class recall.
 
 ## Kaggle execution
 
-The canonical `notebooks/neurovit.ipynb` embeds the same hash-verified local source. Its data cell verifies the five prepared input manifests and their contents. Cells 1–4 prepare the environment and plan without fitting. Cell 5 runs only preflight when explicitly enabled. Cell 7 runs up to two paired jobs when explicitly enabled. The study cell defaults to disabled. Cells 8–9 verify completed artifacts and summarize complete cohorts.
+Open [the canonical notebook](notebooks/neurovit.ipynb) on Kaggle with a T4 and attach the five prepared dataset folders as an input. Cell 3 also accepts a single `neurovit_reference_mixing_data.zip` containing just the three prepared files under each dataset folder. Run Cells 1–4, set `RUN_PREFLIGHT = True` in Cell 5, then run Cell 6 to confirm preflight. Set `EXECUTE_NEXT_PAIRED_BATCH = True` in Cell 7 and repeat it until all 96 jobs finish. Cells 8–9 verify and report the new run.
 
 With `USE_BOTH_T4S = True`, Cell 7 assigns the next two pending paired jobs to separate processes. Each process sees one T4 as `cuda:0`, validates the current preflight identity, and runs the complete paired fit with the original seed and batch size. Workers stage their artifacts separately. The notebook publishes and backs up each verified completion while holding the writer lock. A completed job can be reused from the single-GPU scheduler under the same runtime identity. Set `USE_BOTH_T4S = False` to run one job at a time. The equivalent local option is `run-next --execute-frozen --device cuda:0 --use-both-t4s` on a system with two T4s.
 

@@ -14,7 +14,10 @@ def main():
     parser.add_argument("--workers",type=int,default=3)
     args=parser.parse_args()
     config=json.loads((ROOT/"configs/reference_amplitude_mixing.json").read_bytes())
-    reference=json.loads((ROOT.parent/"Reference Papers/reference_manifest.json").read_bytes())
+    reference_path=ROOT/"docs/input_manifests/reference_manifest.json"
+    if not reference_path.is_file():
+        reference_path=ROOT.parent/"Reference Papers/reference_manifest.json"
+    reference=json.loads(reference_path.read_bytes())
     dreyer={(int(r["subject"]),int(r["run"])):r for r in reference["dreyer_prior_signal_audit"]["records"]}
     for key in args.dataset or config["datasets"]:
         data=prepare(ROOT/"data/raw",ROOT/"data/processed"/STUDY/key,key,config,dreyer,workers=args.workers)

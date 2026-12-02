@@ -1,11 +1,11 @@
-"""Fetch pinned Weibo, Zhou and Dreyer public recordings used by the study."""
+"""Fetch and verify the pinned public recordings used by the study."""
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import requests
 from requests.adapters import HTTPAdapter
@@ -14,6 +14,8 @@ from urllib3.util.retry import Retry
 from neurovit.reference_data import STUDY,verify_release_file
 
 ROOT=Path(__file__).resolve().parents[1]
+RELEASE_DATASETS=("weibo2014","dreyer2023c","zhou2016")
+INVENTORY_DATASETS=("lee2019_mi","bnci2014_001")
 
 
 def session():
@@ -50,15 +52,51 @@ def fetch(job):
     tmp.replace(path)
 
 
+def inventory_tasks(raw_root, inventory_root, key):
+    """Translate the checked OpenBMI or IV-2a inventory to release jobs."""
+    if key=="lee2019_mi":
+        root,name=raw_root,"verified_downloads.json"
+        keys=("relative_path","expected_bytes","expected_sha256","source_object_url")
+    elif key=="bnci2014_001":
+        root,name=raw_root/"compact_mi","raw_manifest.json"
+        keys=("path","bytes","sha256","url")
+    else:
+        raise ValueError(f"No recording inventory for {key}")
+    bundled=(inventory_root/name).read_bytes()
+    jobs=[]
+    for row in json.loads(bundled)["files"]:
+        if row["dataset"]!=key:
+            raise ValueError(f"Unexpected dataset in the bundled inventory: {name}")
+        relative,size,digest,url=(row[field] for field in keys)
+        path=Path(relative.replace("\\","/"))
+        if path.is_absolute() or PureWindowsPath(relative).drive or ".." in path.parts:
+            raise ValueError(f"Expected a relative recording path: {relative}")
+        jobs.append((root,dict(path=path.as_posix(),size=size,
+                               checksum_algorithm="sha256",checksum=digest,bytes_url=url)))
+    if not jobs or len({job["path"] for _,job in jobs})!=len(jobs):
+        raise ValueError(f"Missing or repeated recording paths: {name}")
+    root.mkdir(parents=True,exist_ok=True)
+    try:
+        with (root/name).open("xb") as handle:
+            handle.write(bundled)
+    except FileExistsError:
+        pass  # Preserve inventories in established project folders.
+    return jobs
+
+
 def main():
     cli=argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--dataset",choices=("weibo2014","dreyer2023c","zhou2016"),action="append")
+    cli.add_argument("--dataset",choices=(*RELEASE_DATASETS,*INVENTORY_DATASETS),action="append",
+                     help="Repeat to select multiple datasets. The default fetches only Weibo, Dreyer, and Zhou.")
     cli.add_argument("--workers",default=6,type=int)
     args=cli.parse_args()
     cfg=json.loads((ROOT/"configs/reference_amplitude_mixing.json").read_bytes())
     tasks=[]
     with session() as client:
-        for key in args.dataset or ("weibo2014","dreyer2023c","zhou2016"):
+        for key in dict.fromkeys(args.dataset or RELEASE_DATASETS):
+            if key in INVENTORY_DATASETS:
+                tasks.extend(inventory_tasks(ROOT/"data/raw",ROOT/"docs/input_manifests",key))
+                continue
             spec=cfg["datasets"][key]
             dataset,version,digest=spec["release"]
             root=ROOT/"data/raw"/STUDY/dataset/version

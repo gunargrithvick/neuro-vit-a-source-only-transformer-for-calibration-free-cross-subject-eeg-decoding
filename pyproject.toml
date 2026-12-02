@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "neuro-vit-source-only"
 version = "0.1.0"
 description = "Source-only reference comparison for Fourier amplitude augmentation in cross-subject EEG decoding"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
   "numpy>=1.26",
   "scikit-learn>=1.4",
