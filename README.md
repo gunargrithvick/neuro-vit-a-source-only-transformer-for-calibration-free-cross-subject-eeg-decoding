@@ -1,85 +1,212 @@
 # Neuro-ViT: Calibration-Free Deep Learning for Cross-Subject EEG Decoding
 
-This exploratory study compares using common average reference (CAR) versus Cz on both donor and recipient during source-only Fourier amplitude mixing. Both policies return their outputs to the same final CAR convention. The primary contrast is Cz mixing minus CAR mixing in participant-level worst-class recall, averaged across paired seeds. Real-only CAR provides the unaugmented comparison.
+This exploratory study compares common average reference (CAR) with Cz referencing during source-only Fourier amplitude mixing. In each policy, the donor and recipient use the same reference during mixing, and the output is returned to CAR. The primary outcome is the participant-level difference in worst-class recall (Cz minus CAR), averaged across paired training seeds. Real-only CAR is the unaugmented comparison.
 
-| Cohort | Role | Participants | Retained trials | Folds |
-| --- | --- | ---: | ---: | ---: |
-| OpenBMI | Primary participant-grouped evaluation | 54 | 10,728 | 3 |
-| BCI Competition IV-2a | Supporting LOSO and matched distortion | 9 | 2,346 | 9 |
-| Weibo2014 | Supporting LOSO | 10 | 1,580 | 10 |
-| Dreyer2023C | Additional LOSO with recording-phase reporting | 6 | 1,440 | 6 |
-| Zhou2016 | Supplementary exploratory LOSO | 4 | 1,185 | 4 |
+| Cohort | Role | Participants | Retained trials | Folds | Pinned recording source |
+| --- | --- | ---: | ---: | ---: | --- |
+| OpenBMI | Primary participant-grouped evaluation | 54 | 10,728 | 3 | [NEMAR nm000338 v1.0.5](https://data.nemar.org/nm000338/v1.0.5/manifest.json) |
+| BCI Competition IV-2a | Supporting LOSO and matched distortion | 9 | 2,346 | 9 | [BNCI catalogue, entry 001-2014](https://bnci-horizon-2020.eu/database/data-sets) |
+| Weibo2014 | Supporting LOSO | 10 | 1,580 | 10 | [NEMAR nm000146 v1.0.3](https://data.nemar.org/nm000146/v1.0.3/manifest.json) |
+| Dreyer2023C | Additional LOSO with recording-phase reporting | 6 | 1,440 | 6 | [NEMAR nm000250 v1.0.5](https://data.nemar.org/nm000250/v1.0.5/manifest.json) |
+| Zhou2016 | Supplementary exploratory LOSO | 4 | 1,185 | 4 | [NEMAR nm000115 v1.0.0](https://data.nemar.org/nm000115/v1.0.0/manifest.json) |
 
-The plan contains 96 paired fold/seed jobs and 342 fits. Train and report each dataset separately. All sessions and runs stay with their participants. Only source training supplies normalization, donor trials and mixing strength. Source validation supplies checkpoint selection. The held-out inputs receive fixed offline preprocessing and inference. Label-free predictions are sealed before scoring.
+The cohorts are trained and reported separately. All sessions and runs stay with their participants. Normalization, donor selection, and mixing-strength selection use source training only. Checkpoint selection uses source validation. Held-out EEG receives fixed offline preprocessing and inference. Predictions are sealed before held-out labels are used for scoring. The decision rule is fixed across all runs: a right-hand probability strictly above 0.5 predicts right, and an exact tie predicts left. The 0.5 cutoff is the conventional two-class decision boundary and was fixed for the paired comparison. It was never optimized for worst-class recall.
 
-## Completed study
+## Choose what to reproduce
 
-The [cohort scores](docs/results/cohort_metrics.csv), [participant-by-seed scores](docs/results/participant_seed_metrics.csv), and [figures](docs/results/) can be inspected after cloning, without data downloads or training. The [study summary](docs/results/paper_results.json) includes the paired uncertainty and sensitivity analyses. OpenBMI worst-class recall was 53.29% with original EEG, 52.84% with CAR mixing, and 53.78% with Cz mixing. The paired Cz-minus-CAR difference was +0.95 percentage points on OpenBMI and −1.82 points on IV-2a.
+- [Replay the completed results](#replay-the-completed-results) to verify the archived predictions and regenerate the tables and figures on a CPU. No EEG recording downloads are needed.
+- [Run the experiment from scratch](#run-the-experiment-from-scratch) to obtain the original recordings, reconstruct all five frozen inputs, and train all 342 models across 96 paired jobs. This requires storage for the recordings and access to a CUDA GPU. The original run used Tesla T4s.
 
-The [reporting manifest](docs/results/reporting_manifest.json) lists the 28 artifacts exported by the reporting notebook and their checksums. The study summary is a separate export from the same completed run.
+The [cohort scores](docs/results/cohort_metrics.csv), [participant-by-seed scores](docs/results/participant_seed_metrics.csv), [figures and checksums](docs/results/), and [study summary](docs/results/paper_results.json) are available directly in the repository. OpenBMI worst-class recall was 53.29% with real-only CAR, 52.84% with CAR mixing, and 53.78% with Cz mixing. The paired Cz-minus-CAR difference was +0.95 percentage points on OpenBMI and −1.82 points on IV-2a.
 
-### Replay the completed results
+## Get the repository
 
-Download the original completed run and the matching reporting metadata from the [paper reproduction release](https://github.com/gunargrithvick/neuro-vit-a-source-only-transformer-for-calibration-free-cross-subject-eeg-decoding/releases/tag/paper-reproduction). The release contains the exact saved predictions, all 342 checkpoints, diagnostics, the five input manifests and event tables, SHA-256 checksums, and step-by-step instructions for regenerating the metrics and figures locally or on Kaggle.
+Install Git and Python 3.12. The local commands below use Windows PowerShell. Run them in the repository root, in the same terminal. To use Bash on Linux, create the environment with `python3.12 -m venv .venv` and use `.venv/bin/python` instead of `$python`. Set `PYTHONPATH` with `export PYTHONPATH=src` and pass each inline Python block to the interpreter with `<<'PY'` and a closing `PY` line. For preparing the pinned inputs, prefer the recorded Windows environment.
 
-Use notebook Cells 1, 10 and 11 on Kaggle with the release assets attached, or follow the local CPU reporting commands in the release notes. The replay verifies 96 completed jobs and 534 artifact hashes and requires no EEG waveform downloads. Original and prepared EEG waveforms are obtained from the dataset providers using the instructions below. To score a newly trained run, use the local `report` command or Cell 9.
+```powershell
+git clone https://github.com/gunargrithvick/neuro-vit-a-source-only-transformer-for-calibration-free-cross-subject-eeg-decoding.git neuro-vit
+Set-Location neuro-vit
+```
 
-## Reproduce a new run
+## Replay the completed results
 
-Clone this repository and run these commands in PowerShell from its root. The tests use synthetic and small generated inputs and do not require the study recordings.
+### 1. Install the CPU reporting environment
 
 ```powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -B -m pytest
+$python = '.\.venv\Scripts\python.exe'
+& $python -m pip install -r requirements.txt 'matplotlib==3.11.2'
+& $python -m pip check
 ```
 
-### Prepare input data
+### 2. Download and verify the two assets
 
-If you already have the pinned prepared data, place the five dataset folders under `data/processed/reference_amplitude_mixing/`. Each folder contains `manifest.json`, `events.json`, and `epochs.npy`. Otherwise, download the recordings from their providers and build the prepared data with these commands. OpenBMI alone requires about 60.4 GiB of downloads. Allow extra disk space for the other recordings, processed arrays, and backups. Obtain and use recordings under the providers' terms.
+The commands below download both ZIPs and verify their SHA-256 checksums. The completed-run ZIP contains the saved checkpoints, sealed predictions, split records, diagnostics, and reports. The metadata ZIP contains the five prepared manifests and event tables. [Release page](https://github.com/gunargrithvick/neuro-vit-a-source-only-transformer-for-calibration-free-cross-subject-eeg-decoding/releases/tag/paper-reproduction)
 
 ```powershell
-$env:PYTHONPATH = 'src'
-.\.venv\Scripts\python.exe -m pip install "numpy==2.5.4" "scipy==1.18.1"
-.\.venv\Scripts\python.exe -B scripts/fetch_reference_recordings.py --dataset lee2019_mi --dataset bnci2014_001
-.\.venv\Scripts\python.exe -B scripts/fetch_reference_recordings.py
-.\.venv\Scripts\python.exe -B scripts/prepare_reference_data.py
+$repro = 'results/reproduction'
+New-Item -ItemType Directory -Force -Path $repro -ErrorAction Stop | Out-Null
+$release = 'https://github.com/gunargrithvick/neuro-vit-a-source-only-transformer-for-calibration-free-cross-subject-eeg-decoding/releases/download/paper-reproduction'
+$completedName = 'neurovit-backup-25087ea076cfe477-96-automatic.zip'
+$metadataName = 'neurovit-reporting-metadata.zip'
+$completed = Join-Path $repro $completedName
+$metadata = Join-Path $repro $metadataName
+Invoke-WebRequest -Uri "$release/$completedName" -OutFile $completed -UseBasicParsing -ErrorAction Stop
+Invoke-WebRequest -Uri "$release/$metadataName" -OutFile $metadata -UseBasicParsing -ErrorAction Stop
+if ((Get-FileHash -LiteralPath $completed -Algorithm SHA256 -ErrorAction Stop).Hash -ne '0a135f0efd46aa37e5507c639c3511d245bba8da031ea205bbb23d87321d58aa') {
+    throw 'Completed-run ZIP checksum mismatch'
+}
+if ((Get-FileHash -LiteralPath $metadata -Algorithm SHA256 -ErrorAction Stop).Hash -ne '84fa2f29cf7c633b071ee3c73f297a82cb6236fbb8fefbbd03738f57ff0589a8') {
+    throw 'Reporting metadata ZIP checksum mismatch'
+}
+Expand-Archive -LiteralPath $metadata -DestinationPath "$repro/inputs" -Force
 ```
 
-The [input inventories](docs/input_manifests/) supply exact recording URLs and the Dreyer reference audit. The second fetch command downloads the pinned Weibo2014, Dreyer2023C, and Zhou2016 releases. The preparation stack above matches the recorded [Windows preprocessing environment](configs/environments/local_cpu.json). The runner checks all prepared inputs against [the frozen data pins](configs/reference_data_pins.json). If a checksum differs, check the release and software environment before proceeding.
-
-### Train and report
-
-The original experiment used Tesla T4 GPUs. See the [recorded training environment](configs/environments/kaggle_t4.json) for the CUDA-enabled PyTorch build and dependency versions. Use the same device choice for preflight, each training job, and reporting. A CPU is sufficient for tests and preparation. Hardware or software differences can change the exact scores.
+### 3. Regenerate the tables and figures
 
 ```powershell
-$env:PYTHONPATH = 'src'
-.\.venv\Scripts\python.exe -B scripts/run_reference_study.py preflight --device cuda:0
-# Repeat until the runner prints "All paired jobs complete".
-.\.venv\Scripts\python.exe -B scripts/run_reference_study.py run-next --execute-frozen --device cuda:0
-.\.venv\Scripts\python.exe -B scripts/run_reference_study.py report --device cuda:0
+$env:MPLBACKEND = 'Agg'
+@'
+import json
+import runpy
+import sys
+from pathlib import Path
+
+root = Path.cwd()
+sys.path.insert(0, str(root / 'src'))
+repro = root / 'results/reproduction'
+config = json.loads((root / 'configs/reference_amplitude_mixing.json').read_bytes())
+pins = json.loads((root / 'configs/reference_data_pins.json').read_bytes())
+scope = {
+    'CONFIG': config,
+    'INPUT_PINS': pins,
+    'RESULT_ROOT': root / 'results/reference_amplitude_mixing',
+    'REPORT_ARCHIVE_OVERRIDE': repro / 'neurovit-backup-25087ea076cfe477-96-automatic.zip',
+    'FOLDERS': {key: repro / 'inputs' / key for key in pins},
+}
+scope = runpy.run_path(str(root / 'notebooks/reporting/thesis_metrics.py'), init_globals=scope)
+runpy.run_path(str(root / 'notebooks/reporting/thesis_figures.py'), init_globals=scope)
+'@ | & $python -B -
 ```
 
-Preflight verifies five prepared inputs, 32 source-only selection panels, the shared fallback rule, matched distortion, and short smoke fits. A study run completes 96 jobs and 342 fits. Find the report files in the run directory printed by the command under `results/reference_amplitude_mixing/`. The runner names the directory using the configuration, code, inputs, and environment.
+The replay verifies 96 completed jobs and 534 artifact hashes, then writes two CSVs, 26 plots, and a new reporting manifest under `results/neurovit_thesis_reporting/25087ea076cfe477/`. Compare the CSVs and the figure checksums with [the committed reporting manifest](docs/results/reporting_manifest.json). Figure rendering may vary with the plotting environment.
 
-### Decision threshold
+For the same replay on Kaggle, import [the canonical notebook](notebooks/neurovit.ipynb) and attach the intact completed-run ZIP and the **extracted** metadata folders as an input. Keep the five dataset directory names. Start a fresh session and run **Cells 1, 10, and 11** in that order. The waveform input is unnecessary for this replay. Attach a single copy of the reporting inputs to avoid duplicate manifest matches.
 
-The experiment fixes the right-hand softmax cutoff at 0.5 for all folds, seeds, and conditions. A probability **strictly above** 0.5 predicts right. An exact tie predicts left. With two classes this picks the class with the larger score, apart from the defined tie rule. This conventional cutoff was kept fixed for a fair calibration-free comparison. Source validation chose which checkpoint to use. The study did not optimize a threshold for worst-class recall.
+## Run the experiment from scratch
 
-## Kaggle execution
+### 1. Set up preprocessing and run the tests
 
-Open [the canonical notebook](notebooks/neurovit.ipynb) on Kaggle with a T4 and attach the five prepared dataset folders as an input. Cell 3 also accepts a single `neurovit_reference_mixing_data.zip` containing just the three prepared files under each dataset folder. Run Cells 1–4, set `RUN_PREFLIGHT = True` in Cell 5, then run Cell 6 to confirm preflight. Set `EXECUTE_NEXT_PAIRED_BATCH = True` in Cell 7 and repeat it until all 96 jobs finish. Cells 8–9 verify and report the new run.
+Use the recorded [Windows preprocessing environment](configs/environments/local_cpu.json) as the reference. The following commands pin the array and signal-processing packages used for preparing the inputs. If you already created `.venv` for replay, reuse it and run the installation commands below.
 
-With `USE_BOTH_T4S = True`, Cell 7 assigns the next two pending paired jobs to separate processes. Each process sees one T4 as `cuda:0`, validates the current preflight identity, and runs the complete paired fit with the original seed and batch size. Workers stage their artifacts separately. The notebook publishes and backs up each verified completion while holding the writer lock. A completed job can be reused from the single-GPU scheduler under the same runtime identity. Set `USE_BOTH_T4S = False` to run one job at a time. The equivalent local option is `run-next --execute-frozen --device cuda:0 --use-both-t4s` on a system with two T4s.
+```powershell
+py -3.12 -m venv .venv
+$python = '.\.venv\Scripts\python.exe'
+& $python -m pip install -r requirements.txt 'numpy==2.5.4' 'scipy==1.18.1'
+& $python -m pip check
+$env:PYTHONPATH = 'src'
+& $python -B -m pytest
+```
 
-With two T4s, Cell 5 also checks that both workers produce identical model-state and prediction hashes on the same synthetic source-only fit. Cell 7 requires that parity proof for the current GPU assignment and environment. If Cell 6 shows that an existing study preflight is current but the GPU parity proof is missing or stale, set `RUN_DUAL_T4_PARITY = True` in Cell 5 to refresh just that check. Locally, use `preflight --device cuda:0 --use-both-t4s` to generate both proofs.
+### 2. Download the five cohorts and check the prepared inputs
 
-After a job completes, its selected checkpoints are evaluated on a fixed panel of up to 12 unaugmented trials per source-training participant and class, and on all source-validation trials. The `source_diagnostics.json` report records balanced accuracy, worst-class recall, both class recalls, predicted class counts, cross-entropy, and existing learning histories. Scores are also broken down by source participant. These diagnostics are observational and run after checkpoint selection. Cell 8 shows their availability. If an interruption leaves a verified job without this report, the next Cell 7 execution regenerates it from the frozen checkpoint using source data only. Final reporting is refused until every verified job has a matching diagnostic.
+Start with at least 80 GiB free for raw recordings, prepared arrays, and working copies. OpenBMI alone requires about 60.4 GiB of downloads. Obtain and use recordings under the providers' terms. The [input inventories](docs/input_manifests/) give the exact file URLs and checksums for OpenBMI and IV-2a, and the Dreyer recording and channel audit. The second download command fetches the pinned Weibo2014, Dreyer2023C, and Zhou2016 releases from NEMAR. Run preparation once both download commands succeed.
 
-Cell 7 and the local `run-next --execute-frozen` command automatically archive the run after each completed job. Each archive is checked against the live file names and SHA-256 hashes before reuse or publication. The archive keeps the run-ID directory and excludes the transient writer marker. An operating-system lock prevents simultaneous writers and allows recovery after a process exits. An older PID-only marker is cleared only if its owner can be confirmed absent. On Kaggle, download the printed ZIP from Output for a copy independent of the active session.
+```powershell
+& $python -B scripts/fetch_reference_recordings.py --dataset lee2019_mi --dataset bnci2014_001
+& $python -B scripts/fetch_reference_recordings.py
+& $python -B scripts/prepare_reference_data.py --workers 1
+```
 
-After the first scheduled OpenBMI batch, run Cell 8 with `VERIFY_BACKUP_RESTORE = True` once. It restores the ZIP into scratch space, verifies its exact completed-job set and hashes, and checks any available source diagnostics against the live files. It uses neither target scores nor new fits. Locally the equivalent command is `verify-backup --device cuda:0` for a matching GPU run. If a same-count backup holds different completed jobs, the old ZIP is preserved under `backups/<run-id>/history` before the replacement is published.
+If a transfer times out, rerun the same fetch command to reuse completed files. You can reduce concurrency with `--workers 1`. For a repeatedly interrupted OpenBMI transfer, find that `.mat` file in [the OpenBMI inventory](docs/input_manifests/verified_downloads.json). Download its `source_object_url` separately, verify its `expected_bytes` and `expected_sha256`, and place the verified file at `data/raw/<relative_path>`. Rerun the original fetch command to validate the recovered file. Use the pinned checksums to decide whether to accept a recording from any alternate provider.
 
-The [dated analysis plan](docs/reference_analysis_plan.md) governs Cell 9 and the local `report` command. They produce the original `study_report.json`, a `paper_results.json` summary, and `participant_seed_results.csv` with absolute scores. The supplementary OpenBMI session and amplitude-flag checks reuse fixed predictions. Complete cohorts alone contribute results, with every incomplete cohort's missing jobs listed.
+If you already have the exact prepared data, skip the download and preparation commands and place the five dataset folders under `data/processed/reference_amplitude_mixing/`. Each contains `epochs.npy`, `events.json`, and `manifest.json`. Run the following read-only check before moving the inputs to a GPU session. It compares the manifests with the frozen pins and checks the full array and event-file hashes. Resolve any mismatch before training. The frozen data pins should be kept as supplied.
 
-Earlier exploratory code and outputs are not part of this project or its reporting path. OpenBMI was used during earlier development, which remains disclosed when interpreting the frozen augmentation study. Class-linked visual cues and, in Dreyer, feedback are part of the recorded task; the analysis is limited to decoding within those recorded task designs.
+```powershell
+@'
+import json
+from pathlib import Path
+from neurovit.reference_data import load_prepared
+
+config = json.loads(Path('configs/reference_amplitude_mixing.json').read_bytes())
+pins = json.loads(Path('configs/reference_data_pins.json').read_bytes())
+root = Path('data/processed/reference_amplitude_mixing')
+for key in pins:
+    data = load_prepared(root / key, key, config, pins)
+    print('Verified', key, data.X.shape)
+'@ | & $python -B -
+```
+
+### 3. Choose one GPU route
+
+The [recorded T4 environment](configs/environments/kaggle_t4.json) was Linux with Python 3.12.13, PyTorch 2.10.0+cu128, NumPy 2.0.2, SciPy 1.16.3, and scikit-learn 1.6.1. This is an inventory of the original environment. Runtime differences can change fitted weights and predictions. Use the archived replay when you need to verify the exact completed results.
+
+#### Kaggle with one or two Tesla T4s
+
+The notebook can use all five prepared folders as an input, or one ZIP containing those folders. To make the ZIP locally, run the following after all five datasets verify. The archive contains the 15 required files and uses ZIP64 for the large OpenBMI array.
+
+```powershell
+@'
+import json
+from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile
+
+root = Path('data/processed/reference_amplitude_mixing')
+keys = json.loads(Path('configs/reference_data_pins.json').read_bytes())
+archive = Path('results/neurovit_reference_mixing_data.zip')
+archive.parent.mkdir(parents=True, exist_ok=True)
+with ZipFile(archive, 'x', compression=ZIP_DEFLATED, compresslevel=1, allowZip64=True) as out:
+    for key in keys:
+        for name in ('manifest.json', 'events.json', 'epochs.npy'):
+            member = f'{key}/{name}'
+            out.write(root / member, member)
+print(archive.resolve())
+'@ | & $python -B -
+```
+
+1. Import [the canonical notebook](notebooks/neurovit.ipynb) into Kaggle and select a Tesla T4 accelerator. Where permitted by the dataset terms, make the prepared folders or ZIP a private Kaggle input for your run. Attach one complete copy. The workflow embeds its own verified project source. Keep the report-only metadata input detached for training so that its manifests cannot be mistaken for prepared waveform folders.
+2. Run **Cells 1–4** in order. Check that Cell 3 verifies all five inputs and that Cell 4 prints **32 folds, 96 paired jobs, and 342 fits**. Record the printed run directory.
+3. Set `RUN_PREFLIGHT = True` in **Cell 5** and run it. This checks all 32 source-only panels, the augmentation and matched-distortion rules, and short source-only smoke fits. If two T4s are visible it also checks that their synthetic model-state and prediction hashes agree. Run **Cell 6** to confirm the preflight is current.
+4. In **Cell 7**, set `EXECUTE_NEXT_PAIRED_BATCH = True`. Set `USE_BOTH_T4S = False` for one job per execution, or keep it `True` for up to two independent jobs on two T4s. Each worker runs its own complete paired job with the frozen seed and batch size. Re-run Cell 7 to advance. It verifies completed work before reusing it and writes an automatic backup after each job.
+5. Run **Cell 8** to check progress. After the first completed batch, run it once with `VERIFY_BACKUP_RESTORE = True` to test the current ZIP in scratch space. At the end, confirm that all **96 jobs and all 96 source diagnostics** verify.
+6. Run **Cell 9** for a newly trained run. The report is written under the run directory from Cell 4. Use **Cells 10–11** only for the original completed-run replay.
+
+#### Local CUDA GPU
+
+From the repository root, use a separate environment for training so that the GPU dependencies do not replace the Windows preprocessing pins. Match the original runtime as closely as practical. These PowerShell commands install the recorded main training packages. The CUDA wheel uses a compatible NVIDIA driver. [PyTorch installation instructions](https://pytorch.org/get-started/previous-versions/)
+
+```powershell
+py -3.12 -m venv .venv/gpu
+$gpuPython = '.\.venv\gpu\Scripts\python.exe'
+& $gpuPython -m pip install 'torch==2.10.0' --index-url https://download.pytorch.org/whl/cu128
+& $gpuPython -m pip install 'numpy==2.0.2' 'scipy==1.16.3' 'scikit-learn==1.6.1' -r requirements.txt
+& $gpuPython -m pip check
+& $gpuPython -c "import torch; assert torch.cuda.is_available(); print(torch.__version__, torch.version.cuda, torch.cuda.get_device_name(0))"
+$env:PYTHONPATH = 'src'
+& $gpuPython -B scripts/run_reference_study.py preflight --device cuda:0
+```
+
+Run the next command once per job, until the runner prints `All paired jobs complete`. Keep the same device setting for the duration of the run. On a system with two T4s, append `--use-both-t4s` to both `preflight` and `run-next` to use two independent workers with a parity check.
+
+```powershell
+& $gpuPython -B scripts/run_reference_study.py run-next --execute-frozen --device cuda:0
+```
+
+After the first completed job, use `verify-backup` to verify the generated ZIP against the live files. After all 96 jobs, run `report`. The commands print the run path under `results/reference_amplitude_mixing/`.
+
+```powershell
+& $gpuPython -B scripts/run_reference_study.py verify-backup --device cuda:0
+& $gpuPython -B scripts/run_reference_study.py report --device cuda:0
+```
+
+### 4. Resume an interrupted study
+
+Each successful job produces an archive such as `neurovit-backup-<run-id>-<completed-count>-automatic.zip`. Save the latest archive and its printed SHA-256 outside the active session. On Kaggle, download it from Output. The backup contains the run directory and omits the temporary writer marker. Keep the prepared EEG input separately.
+
+- **If the run directory is still present**, reopen the same notebook and input in the same runtime, run Cells 1–4, confirm the same run ID, and verify completions in Cell 8. On a local machine, use the same environment and repository. The scheduler continues at the first unverified job.
+- **If the run directory was lost**, verify the saved ZIP's SHA-256 against the recorded value. Check that its single top-level directory matches the expected run ID. On Kaggle, run Cells 1–4 to obtain the expected path. Attach the ZIP as a private backup input and extract it into the **parent** of the printed run directory. From a terminal, use `python -m zipfile -e <backup.zip> <parent-of-run-directory>`. Locally, the parent is `results/reference_amplitude_mixing/`. Use an empty destination and keep any existing partial run separate during recovery.
+- **Before scheduling another job**, copy the same ZIP into `<parent-of-run-directory>/backups/<run-id>/` under its original filename. Run Cell 8 with `VERIFY_BACKUP_RESTORE = True`, or run local `verify-backup` using the training device. Verify that the completed-job count agrees with the archive filename. The run ID must match the backup. A different input, project, or runtime can create a new ID. If Cell 6 shows that only the dual-T4 parity check is stale, set `RUN_PREFLIGHT = False` and `RUN_DUAL_T4_PARITY = True` in Cell 5 to refresh it.
+
+The [dated analysis plan](docs/reference_analysis_plan.md) defines reporting. The local `report` command and Cell 9 write `study_report.json`, `paper_results.json`, and `participant_seed_results.csv`. Incomplete cohorts are withheld from the summaries and their missing jobs are listed. Source diagnostics are measured after checkpoint selection using the saved weights. If a verified job is missing its source diagnostics, the next job command recreates them using source data.
+
+OpenBMI was used earlier in development. The frozen comparison is exploratory. The recordings include class-linked visual cues and, for Dreyer, feedback, so the interpretation applies to decoding within the recorded task designs.
