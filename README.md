@@ -16,7 +16,13 @@ The plan contains 96 paired fold/seed jobs and 342 fits. Train and report each d
 
 The [cohort scores](docs/results/cohort_metrics.csv), [participant-by-seed scores](docs/results/participant_seed_metrics.csv), and [figures](docs/results/) can be inspected after cloning, without data downloads or training. The [study summary](docs/results/paper_results.json) includes the paired uncertainty and sensitivity analyses. OpenBMI worst-class recall was 53.29% with original EEG, 52.84% with CAR mixing, and 53.78% with Cz mixing. The paired Cz-minus-CAR difference was +0.95 percentage points on OpenBMI and −1.82 points on IV-2a.
 
-The [reporting manifest](docs/results/reporting_manifest.json) lists the 28 artifacts exported by the reporting notebook and their checksums. The study summary is a separate export from the same completed run. Original and prepared EEG, individual trial predictions, trained checkpoints, and full run backups are stored separately. Notebook Cells 10–11 replay the original 96-job run from its verified artifacts, which are not part of this repository. To score a new run, use the local `report` command or Cell 9.
+The [reporting manifest](docs/results/reporting_manifest.json) lists the 28 artifacts exported by the reporting notebook and their checksums. The study summary is a separate export from the same completed run.
+
+### Replay the completed results
+
+Download the original completed run and the matching reporting metadata from the [paper reproduction release](https://github.com/gunargrithvick/neuro-vit-a-source-only-transformer-for-calibration-free-cross-subject-eeg-decoding/releases/tag/paper-reproduction). The release contains the exact saved predictions, all 342 checkpoints, diagnostics, the five input manifests and event tables, SHA-256 checksums, and step-by-step instructions for regenerating the metrics and figures locally or on Kaggle.
+
+Use notebook Cells 1, 10 and 11 on Kaggle with the release assets attached, or follow the local CPU reporting commands in the release notes. The replay verifies 96 completed jobs and 534 artifact hashes and requires no EEG waveform downloads. Original and prepared EEG waveforms are obtained from the dataset providers using the instructions below. To score a newly trained run, use the local `report` command or Cell 9.
 
 ## Reproduce a new run
 
